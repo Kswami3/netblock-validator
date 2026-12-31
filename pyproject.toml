@@ -34,6 +34,7 @@ module-root = ""
 source-include = [
     "tests/*.py",
     "examples/*.txt",
+    "examples/duplicates-walkthrough.md",
     "examples/hosts-pull-request.yml",
     "CONTRIBUTING.md",
     "SECURITY.md",

@@ -82,6 +82,8 @@ candidate:7  warning [duplicate] ads.example.test - Already present on line 2. K
 
 The sample lists are test data. Keep them out of live resolvers.
 
+See [how to review duplicate changes](https://github.com/Kswami3/netblock-validator/blob/main/examples/duplicates-walkthrough.md) when the number of blocks stays the same.
+
 ## Use it in a release check
 
 Run directly as above or install the local project in a virtual environment with `python -m pip install .` to get the `netblock-validator` command. Building from source can require downloading the build backend. A built wheel can be installed offline with `python -m pip install --no-index --no-deps netblock_validator-0.2.0-py3-none-any.whl`.
