@@ -91,6 +91,14 @@ class BrowserTests(unittest.TestCase):
             )
         ])
 
+    def test_wildcard_bases_and_exceptions(self):
+        self.check_parity([
+            ("keep.test\n||KAWASAKI.JP.^", {"strict": True}),
+            ("keep.test\n@@||kawasaki.jp^", {}),
+            ("keep.test\ncity.kawasaki.jp\nsite.office.kawasaki.jp", {"strict": True}),
+            ("keep.test", {"baseline": "keep.test\nkawasaki.jp", "maxFindings": 0}),
+        ])
+
     def test_comparisons_and_diagnostics(self):
         old = "a.test\nb.test\nc.test\nd.test\n@@||ok.test^"
         new = "a.test\nb.test\nz.test\nok.test\n@@||c.test^"

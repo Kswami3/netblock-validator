@@ -18,12 +18,29 @@ def codes(report):
 
 
 class PolicyTests(unittest.TestCase):
+    def test_wildcard_bases_cannot_cover_the_whole_namespace(self):
+        # Use a synthetic suffix tree to check the base, its children and a PSL exception.
+        rules = ({"test"}, {"schools.test"}, {"city.schools.test"})
+        with patch("netblock_validator.policy._suffix_rules", return_value=rules):
+            for name in ("schools.test", "district.schools.test"):
+                self.assertTrue(is_suffix(name))
+                for prefix in ("||", "@@||"):
+                    with self.subTest(name=name, prefix=prefix):
+                        report = validate(f"keep.test\n{prefix}{name.upper()}.^", strict=True)
+                        self.assertFalse(report.passed)
+                        self.assertEqual(codes(report), ["public-suffix"])
+                        self.assertEqual(report.candidate.blocks, 1)
+                        self.assertEqual(report.candidate.exceptions, 0)
+            allowed = "city.schools.test\nsite.district.schools.test\notherschools.test"
+            self.assertTrue(validate(allowed, strict=True).passed)
+
     def test_suffix_rules_and_registrable_neighbours(self):
         # Exact, wildcard, exception, private registry, and the A-label for 公司.cn.
         for suffix, registrable in (
             ("co.uk", "test.co.uk"),
             ("abc.ck", "site.abc.ck"),
             ("abc.ck", "www.ck"),
+            ("kawasaki.jp", "city.kawasaki.jp"),
             ("office.kawasaki.jp", "city.kawasaki.jp"),
             ("s3.amazonaws.com", "bucket.s3.amazonaws.com"),
             ("github.io", "project.github.io"),
@@ -89,7 +106,7 @@ class PolicyTests(unittest.TestCase):
         self.assertTrue(validate("first.test\nsecond.test").passed)
 
     def test_bad_protection_cannot_silently_disable_a_check(self):
-        for name in ("", "co.uk", "github.io", "a.ck", "local", "*.<bad>", "127.0.0.1"):
+        for name in ("", "co.uk", "github.io", "a.ck", "kawasaki.jp", "local", "*.<bad>", "127.0.0.1"):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 validate("ads.test", protect=[name])
 

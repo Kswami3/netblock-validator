@@ -113,7 +113,8 @@
   function policyIssue(name, allow) {
     const dot = name.indexOf(".");
     if (dot === -1 || (!sets.exceptions.has(name) &&
-        (sets.suffixes.has(name) || sets.wildcards.has(name.slice(dot + 1))))) {
+        (sets.suffixes.has(name) || sets.wildcards.has(name) ||
+         sets.wildcards.has(name.slice(dot + 1))))) {
       return "public-suffix";
     }
     if (allow) return null;

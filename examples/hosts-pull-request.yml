@@ -26,7 +26,7 @@ jobs:
           git show "$BASE_SHA:lists/hosts.txt" > "$baseline"
           echo "BASELINE=${baseline##*/}" >> "$GITHUB_ENV"
       - name: Validate the proposed list
-        uses: Kswami3/netblock-validator@010e134ad50442eeca423e77a904d225921e7393 # v0.2.0
+        uses: Kswami3/netblock-validator@v0.2.1
         with:
           candidate: lists/hosts.txt
           baseline: ${{ env.BASELINE }}

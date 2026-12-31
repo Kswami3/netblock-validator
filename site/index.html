@@ -45,7 +45,7 @@
 <header>
   <div class="wrap nav">
     <a href="#top" class="brand"><img src="mark.svg" width="34" height="36" alt="">NetBlock Validator</a>
-    <a href="https://github.com/Kswami3/netblock-validator/releases/tag/v0.2.0" class="version">v0.2.0</a>
+    <a href="https://github.com/Kswami3/netblock-validator/releases/tag/v0.2.1" class="version">v0.2.1</a>
     <a class="menu-fallback" href="#navlinks" aria-label="Menu"><svg class="icon menu" aria-hidden="true" width="20" height="20"><use href="#i-menu"/></svg></a>
     <button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="navlinks" hidden><svg class="icon menu" aria-hidden="true" width="20" height="20"><use href="#i-menu"/></svg><svg class="icon close" aria-hidden="true" width="20" height="20"><use href="#i-close"/></svg></button>
     <nav aria-label="Main" id="navlinks">
@@ -144,7 +144,7 @@
 echo ads.example.test | netblock-validator - --strict</code><code id="python" hidden>from netblock_validator import validate
 
 report = validate("ads.example.test", strict=True)
-print(report.passed)</code><code id="action" hidden>- uses: Kswami3/netblock-validator@010e134ad50442eeca423e77a904d225921e7393 # v0.2.0
+print(report.passed)</code><code id="action" hidden>- uses: Kswami3/netblock-validator@v0.2.1
   with:
     candidate: hosts.txt
     strict: "true"</code></pre>
@@ -170,7 +170,7 @@ print(report.passed)</code><code id="action" hidden>- uses: Kswami3/netblock-val
       <details>
         <summary>How are duplicate changes counted? <svg class="icon chevron" aria-hidden="true" width="20" height="20"><use href="#i-chevron"/></svg></summary>
         <p>Each copy after the first counts as a duplicate. In “Duplicate changes”, the ads rule goes from two copies to three. One duplicate already existed and one is new. The tracker rule goes from two copies to one, resolving one duplicate. Line order doesn’t matter. Blocks and exceptions count separately.</p>
-        <p>Version 0.2.0 includes the same counts in the command line, Python API and GitHub Action.</p>
+        <p>Version 0.2.1 includes the same counts in the command line, Python API and GitHub Action.</p>
       </details>
       <details>
         <summary>Where does my list go? <svg class="icon chevron" aria-hidden="true" width="20" height="20"><use href="#i-chevron"/></svg></summary>
