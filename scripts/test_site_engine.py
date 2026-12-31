@@ -109,6 +109,15 @@ class BrowserTests(unittest.TestCase):
             for limit in (0, 1, 2, 3, 4)
         ])
 
+    def test_internationalized_name_revisions(self):
+        baseline = "||xn--bcher-kva.test^"
+        candidate = "0.0.0.0 XN--BCHER-KVA.TEST."
+        self.check_parity([
+            (candidate, {"baseline": baseline, "strict": True}),
+            (candidate + "\nxn--bcher-kva.test", {"baseline": baseline, "strict": True}),
+            ("ok.test\nbücher.test\nxn--a.test", {}),
+        ])
+
     def test_duplicate_changes(self):
         old = "a.test\nA.test.\nb.test\nb.test\n@@||ok.test^\n@@||OK.test^"
         moved = "b.test\n@@||ok.test^\na.test\n||a.test^\n@@||ok.test^\n0.0.0.0 b.test"
