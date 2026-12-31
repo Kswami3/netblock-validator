@@ -113,6 +113,22 @@ Both percentage limits require a baseline and take whole numbers from 0 to 100. 
 | `1` | Validation failed. The report is on standard output. |
 | `2` | Input or usage error. Read standard error. No report is produced. |
 
+### Save the counts as CSV
+
+[examples/report_to_csv.py](https://github.com/Kswami3/netblock-validator/blob/main/examples/report_to_csv.py) turns one JSON report into a header and one row of counts for a spreadsheet. It needs only Python. From the root of a checkout:
+
+```sh
+python -m netblock_validator examples/clean.txt --baseline examples/baseline.txt --format json > report.json
+python examples/report_to_csv.py report.json
+```
+
+```text
+verdict,errors,warnings,omitted,blocks,exceptions,duplicates,conflicts,baseline_blocks,added,removed,exceptions_added,exceptions_removed,duplicates_new,duplicates_existing,duplicates_resolved
+pass,0,0,0,11,1,0,0,10,1,0,1,0,0,0,0
+```
+
+The row has no domain names. `errors` and `warnings` include the findings that `--max-findings` left out, and `omitted` says how many were. Columns stay empty when there was nothing to compare. A failed report also gives a row and exit code 0. If the input isn't a schema version 1 report, or a count isn't a nonnegative integer, the script writes no row and exits with code 2.
+
 ## What counts as a rule?
 
 | Format | Example |

@@ -33,6 +33,7 @@ netblock-validator = "netblock_validator.cli:main"
 module-root = ""
 source-include = [
     "tests/*.py",
+    "examples/*.py",
     "examples/*.txt",
     "examples/hosts-pull-request.yml",
     "CONTRIBUTING.md",
