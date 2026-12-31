@@ -181,5 +181,21 @@ class BrowserTests(unittest.TestCase):
             self.assertIn(expected, report["error"])
 
 
+    def test_common_hosts_file_boilerplate_rows(self):
+        rows = (
+            "127.0.0.1 localhost",
+            "0.0.0.0 ads.example.test",
+            "fe80::1%lo0 localhost",
+            "0.0.0.0 0.0.0.0",
+            "127.0.0.1 local",
+            "0.0.0.0 a.example.test bad_alias.test",
+        )
+        self.check_parity([
+            (f"keep.example.test{newline}{row}{newline}", {})
+            for row in rows
+            for newline in ("\n", "\r\n")
+        ])
+
+
 if __name__ == "__main__":
     unittest.main()

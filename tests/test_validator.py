@@ -406,5 +406,30 @@ class ComparisonTests(unittest.TestCase):
                 validate("a.test", **option)
 
 
+    def test_common_hosts_file_boilerplate_rows(self):
+        """Capture current diagnostics for hosts rows that mix local machine
+        settings with block entries. Each row is judged separately after a
+        valid ``keep.example.test`` line so an empty-list error cannot mask it.
+        """
+        cases = (
+            ("127.0.0.1 localhost", None, 1),
+            ("0.0.0.0 ads.example.test", None, 2),
+            ("fe80::1%lo0 localhost", "invalid-hosts", 1),
+            ("0.0.0.0 0.0.0.0", "invalid-hosts", 1),
+            ("127.0.0.1 local", "public-suffix", 1),
+            ("0.0.0.0 a.example.test bad_alias.test", "invalid-hosts", 1),
+        )
+        for row, expected_code, expected_blocks in cases:
+            for newline in ("\n", "\r\n"):
+                with self.subTest(row=row, crlf=newline == "\r\n"):
+                    report = validate(f"keep.example.test{newline}{row}{newline}")
+                    self.assertEqual(report.candidate.blocks, expected_blocks)
+                    self.assertEqual(codes(report), [expected_code] if expected_code else [])
+        # The malformed alias rejects the whole row; no valid alias survives.
+        report = validate("keep.example.test\r\n0.0.0.0 a.example.test bad_alias.test\r\n")
+        self.assertEqual(report.candidate.blocks, 1)
+        self.assertEqual(codes(report), ["invalid-hosts"])
+
+
 if __name__ == "__main__":
     unittest.main()
