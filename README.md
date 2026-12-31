@@ -115,6 +115,25 @@ Both percentage limits require a baseline and take whole numbers from 0 to 100. 
 | `1` | Validation failed. The report is on standard output. |
 | `2` | Input or usage error. Read standard error. No report is produced. |
 
+### Save the counts as CSV
+
+[Export a report as CSV](https://github.com/Kswami3/netblock-validator/blob/main/examples/report_to_csv.py) with Python 3.11+ and the standard library. From the repository root, pipe a schema 1 report into the example to get a header and one row of counts.
+
+```sh
+python -m netblock_validator examples/clean.txt --baseline examples/baseline.txt --format json | python examples/report_to_csv.py -
+```
+
+```text
+verdict,errors,warnings,omitted,blocks,exceptions,duplicates,conflicts,baseline_blocks,added,removed,exceptions_added,exceptions_removed,duplicates_new,duplicates_existing,duplicates_resolved
+pass,0,0,0,11,1,0,0,10,1,0,1,0,0,0,0
+```
+
+For a saved report, use `python examples/report_to_csv.py report.json`. Both a local file and standard input (`-`) have a 64 MiB limit. Keep raw JSON private because it can include domain names. The CSV excludes names and samples.
+
+Totals include findings hidden by `--max-findings`. The `omitted` column counts those hidden findings. Blank cells mean unavailable counts, including the three `duplicates_*` fields missing from 0.1.0 comparisons. Measured zeroes stay `0`.
+
+Check the validator's exit status separately in CI. The exporter returns `0` even for a `fail` row. Malformed input, unsupported schema versions and invalid counts return `2` with an error on stderr and no CSV output.
+
 ## What counts as a rule?
 
 | Format | Example |

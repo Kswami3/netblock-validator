@@ -36,6 +36,7 @@ source-include = [
     "examples/*.txt",
     "examples/duplicates-walkthrough.md",
     "examples/hosts-pull-request.yml",
+    "examples/report_to_csv.py",
     "CONTRIBUTING.md",
     "SECURITY.md",
     "CHANGELOG.md",
