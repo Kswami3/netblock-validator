@@ -200,7 +200,7 @@ In your repository, add a step after checkout and Python setup. Change the candi
 
 ```yaml
 - name: Validate the proposed list
-  uses: Kswami3/netblock-validator@v0.2.1
+  uses: Kswami3/netblock-validator@685f985c507ae282f0463c2509ffe395361b2616 # v0.2.1
   with:
     candidate: lists/hosts.txt
     baseline: lists/previous.txt
@@ -210,7 +210,7 @@ In your repository, add a step after checkout and Python setup. Change the candi
     format: text
 ```
 
-For a reproducible check, pin the action to the full commit ID in the [v0.2.1 release notes](https://github.com/Kswami3/netblock-validator/releases/tag/v0.2.1). The action runs the code at that revision without installing a PyPI package. Use paths relative to the calling repository's checkout. Links resolving outside it and parent-directory references are rejected. The action writes to the job log and fails the step on nonzero exit. Use the CLI directly to save a standalone JSON document. Use read-only repository permissions and avoid exposing secrets to untrusted pull requests.
+The example pins the [v0.2.1 commit](https://github.com/Kswami3/netblock-validator/commit/685f985c507ae282f0463c2509ffe395361b2616). The action runs the code at that revision without installing a PyPI package. Use paths relative to the calling repository's checkout. Links resolving outside it and parent-directory references are rejected. The action writes to the job log and fails the step on nonzero exit. Use the CLI directly to save a standalone JSON document. Use read-only repository permissions and avoid exposing secrets to untrusted pull requests.
 
 See the [GitHub Marketplace action](https://github.com/marketplace/actions/netblock-validator) and [NetBlock's built-in list check](https://github.com/Kswami3/netblock/blob/09efa21ce0391eab3f806eab8c614550f0cf53c8/.github/workflows/checks.yml) for a working integration.
 
