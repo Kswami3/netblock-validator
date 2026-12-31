@@ -193,6 +193,34 @@ class ReportTests(unittest.TestCase):
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_internationalized_name_is_stable_across_revision_formats(self):
+        baseline = "||xn--bcher-kva.test^"
+        candidate = "0.0.0.0 XN--BCHER-KVA.TEST."
+        same = validate(candidate, baseline=baseline, strict=True)
+        self.assertTrue(same.passed)
+        self.assertEqual((same.baseline.blocks, same.candidate.blocks), (1, 1))
+        self.assertEqual((same.comparison.added, same.comparison.removed), (0, 0))
+        self.assertEqual(same.comparison.duplicates_new, 0)
+
+        duplicate = validate(
+            candidate + "\nxn--bcher-kva.test", baseline=baseline, strict=True
+        )
+        self.assertFalse(duplicate.passed)
+        self.assertEqual((duplicate.baseline.blocks, duplicate.candidate.blocks), (1, 1))
+        self.assertEqual((duplicate.comparison.added, duplicate.comparison.removed), (0, 0))
+        self.assertEqual(duplicate.candidate.duplicates, 1)
+        self.assertEqual(duplicate.comparison.duplicates_new, 1)
+        self.assertEqual(codes(duplicate), ["duplicate"])
+        self.assertEqual(duplicate.findings[0].domain, "xn--bcher-kva.test")
+
+    def test_invalid_internationalized_names_are_not_normalized_to_blocks(self):
+        report = validate("ok.test\nbücher.test\nxn--a.test")
+        self.assertFalse(report.passed)
+        self.assertEqual(report.candidate.blocks, 1)
+        self.assertEqual(report.errors, 2)
+        self.assertEqual(codes(report), ["invalid-domain", "invalid-domain"])
+        self.assertEqual([finding.line for finding in report.findings], [2, 3])
+
     def test_exact_drop_threshold_is_inclusive(self):
         for kept, limit, passed in ((5, 50, True), (4, 50, False), (10, 0, True), (9, 0, False)):
             with self.subTest(kept=kept, limit=limit):
