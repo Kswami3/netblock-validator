@@ -316,6 +316,32 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(report.comparison.removed_sample, ["b.test"])
         self.assertEqual(report.comparison.drop_percent, 50)
 
+    def test_pihole_domain_to_hosts_format_switch(self):
+        """Offline regression for Pi-hole plain-domain to hosts-row imports.
+
+        Supported subset exercised: plain ASCII hostnames, hosts rows with
+        ``0.0.0.0`` and ``::`` markers (including multiple aliases and mixed
+        ASCII case), ``#`` comment lines, and CRLF line endings.
+        """
+        baseline = "ads.test\r\nstats.test\r\nmetrics.test\r\n"
+        candidate = "# Synthetic adlist\r\n0.0.0.0 ADS.test stats.test\r\n:: metrics.test\r\n"
+        report = validate(candidate, baseline=baseline, strict=True)
+        self.assertTrue(report.passed)
+        self.assertEqual((report.errors, report.warnings), (0, 0))
+        self.assertEqual(report.findings, [])
+        self.assertEqual((report.baseline.blocks, report.candidate.blocks), (3, 3))
+        self.assertEqual((report.comparison.added, report.comparison.removed), (0, 0))
+        self.assertEqual((report.comparison.drop_percent, report.comparison.removed_percent), (0, 0))
+
+        broken = "ok.test\r\n0.0.0.0 keep.test bad..test\r\n"
+        invalid = validate(broken, baseline="ok.test\r\nkeep.test\r\n")
+        self.assertFalse(invalid.passed)
+        self.assertEqual(codes(invalid), ["invalid-hosts"])
+        self.assertEqual(invalid.findings[0].line, 2)
+        self.assertEqual(invalid.candidate.blocks, 1)
+        self.assertEqual((invalid.comparison.added, invalid.comparison.removed), (0, 1))
+        self.assertEqual(invalid.comparison.removed_sample, ["keep.test"])
+
     def test_samples_are_bounded_and_preserve_input_order(self):
         old = [f"old{i}.test" for i in range(8, 0, -1)]
         new = [f"new{i}.test" for i in range(10, 0, -1)]
