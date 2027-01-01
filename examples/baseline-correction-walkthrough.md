@@ -9,12 +9,13 @@ invented `.test` names in this example; no network access is needed.
 Start from the root of a trusted checkout with Python 3.11 or later in a
 dedicated POSIX shell. Run the commands individually: several nonzero exit
 codes are expected. Use a temporary directory so no existing files are
-overwritten.
+overwritten. If your shell provides only `python3`, use it in place of
+`python` in the commands below.
 
 ```sh
 checkout=$PWD
-work=$(mktemp -d)
-cd "$work"
+work=$(mktemp -d) || exit 1
+cd "$work" || exit 1
 export PYTHONPATH="$checkout"
 printf '%s\n' a.example.test b.example.test login.example.test > before.txt
 printf '%s\n' a.example.test b.example.test > fixed.txt
