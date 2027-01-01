@@ -149,6 +149,26 @@ class CommandTests(unittest.TestCase):
         self.assertIn("line 2", self.invoke("-", data=b"ok.test\n\xff", expected=2))
         self.assertIn("64 KiB", self.invoke("-", data=b"#" * 65537, expected=2))
 
+    def test_stdin_line_limit_counts_utf8_bytes_and_crlf(self):
+        comment = b"#" + ("é" * 32766).encode("utf-8") + b"x"
+        at_limit = comment + b"\r\n"
+        over_limit = comment + b"x\r\n"
+        self.assertEqual(len(at_limit), 65536)
+        self.assertEqual(len(over_limit), 65537)
+        with TemporaryDirectory() as folder:
+            other = Path(folder) / "keep.txt"
+            other.write_bytes(b"keep.test\n")
+            for source, args in (
+                ("candidate", ("-", "--baseline", str(other))),
+                ("baseline", (str(other), "--baseline", "-")),
+            ):
+                with self.subTest(source=source, size=len(at_limit)):
+                    out = self.invoke(*args, data=b"keep.test\n" + at_limit)
+                    self.assertTrue(out.startswith("PASS"))
+                with self.subTest(source=source, size=len(over_limit)):
+                    err = self.invoke(*args, expected=2, data=b"keep.test\n" + over_limit)
+                    self.assertIn(f"{source} line 2 exceeds 64 KiB.", err)
+
     def test_input_contents_unchanged(self):
         with TemporaryDirectory() as folder:
             source = Path(folder) / "space in file name.txt"

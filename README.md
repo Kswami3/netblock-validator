@@ -216,9 +216,9 @@ See the [GitHub Marketplace action](https://github.com/marketplace/actions/netbl
 
 ## Development
 
-New here? Help [design a counts-only report for CI](https://github.com/Kswami3/netblock-validator/issues/3). For examples of past contributions, see the [hosts workflow](https://github.com/Kswami3/netblock-validator/pull/4) and [duplicate comparison](https://github.com/Kswami3/netblock-validator/pull/5).
+Browse [good first issues](https://github.com/Kswami3/netblock-validator/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) or [all open issues](https://github.com/Kswami3/netblock-validator/issues). The [baseline correction walkthrough (#17)](https://github.com/Kswami3/netblock-validator/issues/17) shows the scope of a first documentation task. For a larger change, see [counts-only CLI output for CI (#3)](https://github.com/Kswami3/netblock-validator/issues/3). Check existing pull requests and comment on the issue before you start.
 
-[Browse open issues](https://github.com/Kswami3/netblock-validator/issues) or [report an incorrect result](https://github.com/Kswami3/netblock-validator/issues/new/choose) using synthetic `.test` names. A small example with an expected result helps other maintainers reproduce a problem. Run the Python checks from a checkout with Python 3.11 or later.
+For examples of past work, see the [hosts workflow](https://github.com/Kswami3/netblock-validator/pull/4) and [duplicate comparison](https://github.com/Kswami3/netblock-validator/pull/5). You can also [report an incorrect result](https://github.com/Kswami3/netblock-validator/issues/new/choose) with a small `.test` example and expected outcome. Run the Python checks from a checkout with Python 3.11 or later.
 
 ```sh
 python -m unittest discover -s tests -v
