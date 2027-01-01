@@ -81,4 +81,6 @@ cf21f43234ea7231eb7c3111674e4a94a76fea668db2f34ac746fe02f7ccee47  83881b4  asset
 
 ## Contribute a test case
 
-Start with the [duplicate and removal walkthrough](https://github.com/Kswami3/netblock-validator/issues/8) or [Pi-hole format tests](https://github.com/Kswami3/netblock-validator/issues/6). For other cases, [open an issue](https://github.com/Kswami3/netblock-validator/issues/new/choose) with a minimal example under `.test`, the version, options and expected outcome. Keep real lists, names and raw logs out of public test fixtures.
+Browse [good first issues](https://github.com/Kswami3/netblock-validator/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22). The skipped comparisons above illustrate the problem behind [the baseline correction walkthrough (#17)](https://github.com/Kswami3/netblock-validator/issues/17). How can a reviewer check a fix and still catch unrelated removals?
+
+For other cases, [open an issue](https://github.com/Kswami3/netblock-validator/issues/new/choose) with a minimal example under `.test`, the version, options and expected outcome. Keep real lists, names and raw logs out of public test fixtures.
