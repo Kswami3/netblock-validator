@@ -31,10 +31,13 @@ class ActionTests(unittest.TestCase):
             "NB_MAX_REMOVED": "",
             "NB_FORMAT": "text",
             "NB_STRICT": "false",
+            "NB_SUMMARY": "false",
             **inputs,
         }
         if "NB_PROTECT" not in inputs:
             env.pop("NB_PROTECT", None)
+        if "GITHUB_STEP_SUMMARY" not in inputs:
+            env.pop("GITHUB_STEP_SUMMARY", None)
         result = subprocess.run(
             [sys.executable, "-I", "-S", "-B", str(RUNNER)],
             cwd=self.workspace,
@@ -45,6 +48,7 @@ class ActionTests(unittest.TestCase):
             timeout=30,
         )
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+        self.stderr = result.stderr
         return result.stdout
 
     def test_ignores_caller_modules_and_treats_file_name_as_data(self):
@@ -132,6 +136,82 @@ class ActionTests(unittest.TestCase):
         self.assertEqual(diff["duplicates_new"], 1)
         self.assertEqual(diff["duplicates_existing"], 1)
         self.assertEqual(diff["duplicates_resolved"], 1)
+
+    def test_summary_opt_in_appends_counts_and_preserves_output(self):
+        summary = self.workspace / "summary.md"
+        summary.write_text("Previous text\n", encoding="utf-8")
+        (self.workspace / "list.txt").write_text("a.test\na.test\n", encoding="ascii")
+        inputs = {"GITHUB_STEP_SUMMARY": str(summary), "NB_STRICT": "true", "NB_FORMAT": "json"}
+        default_log = self.run_action(1, **inputs)
+        self.assertEqual(summary.read_text(encoding="utf-8"), "Previous text\n")
+        enabled_log = self.run_action(1, NB_SUMMARY="true", **inputs)
+        self.assertEqual(default_log.splitlines()[1:-1], enabled_log.splitlines()[1:-1])
+        self.assertEqual(
+            summary.read_text(encoding="utf-8"),
+            "Previous text\n\n| Metric | Value |\n| --- | --- |\n"
+            "| Verdict | Failed |\n| Errors | 0 |\n| Warnings | 1 |\n"
+            "| Blocks | 1 |\n| Comparison | Unavailable |\n",
+        )
+        prior = summary.read_text(encoding="utf-8")
+        self.run_action(
+            0, NB_SUMMARY="true", GITHUB_STEP_SUMMARY=str(summary), NB_STRICT="false",
+        )
+        self.assertEqual(
+            summary.read_text(encoding="utf-8")[len(prior):],
+            "\n| Metric | Value |\n| --- | --- |\n"
+            "| Verdict | Passed |\n| Errors | 0 |\n| Warnings | 1 |\n"
+            "| Blocks | 1 |\n| Comparison | Unavailable |\n",
+        )
+
+    def test_summary_comparison_counts_and_privacy(self):
+        summary = self.workspace / "summary.md"
+        (self.workspace / "old.txt").write_text(
+            "old.test\n@@||old-exception.test^\n", encoding="ascii"
+        )
+        (self.workspace / "list.txt").write_text(
+            "new.test\n@@||new-exception.test^\n! | injected | value |\n",
+            encoding="ascii",
+        )
+        self.run_action(
+            1, NB_SUMMARY="true", GITHUB_STEP_SUMMARY=str(summary),
+            NB_BASELINE="old.txt", NB_MAX_REMOVED="0",
+        )
+        body = summary.read_text(encoding="utf-8")
+        for row in (
+            "| Verdict | Failed |", "| Baseline blocks | 1 |", "| Added blocks | 1 |",
+            "| Removed blocks | 1 |", "| Added exceptions | 1 |", "| Removed exceptions | 1 |",
+        ):
+            self.assertIn(row, body)
+        self.assertNotIn(".test", body)
+        self.assertNotIn("injected", body)
+
+    def test_summary_skipped_comparison_and_usage_failure(self):
+        summary = self.workspace / "summary.md"
+        (self.workspace / "old.txt").write_text("windowsupdate.com\n", encoding="ascii")
+        inputs = {"NB_SUMMARY": "true", "GITHUB_STEP_SUMMARY": str(summary)}
+        self.run_action(1, NB_BASELINE="old.txt", **inputs)
+        body = summary.read_bytes()
+        self.assertIn(b"| Comparison | Unavailable |", body)
+        self.assertNotIn(b"Added blocks", body)
+        self.run_action(2, NB_CANDIDATE="missing.txt", **inputs)
+        self.run_action(2, NB_FORMAT="broken", **inputs)
+        self.assertEqual(summary.read_bytes(), body)
+
+    def test_summary_missing_or_unwritable_is_a_warning(self):
+        for strict, expected in (("false", 0), ("true", 1)):
+            (self.workspace / "list.txt").write_text("a.test\na.test\n", encoding="ascii")
+            self.run_action(expected, NB_SUMMARY="true", NB_STRICT=strict)
+            self.assertIn("warning", self.stderr.lower())
+            self.run_action(
+                expected, NB_SUMMARY="true", NB_STRICT=strict,
+                GITHUB_STEP_SUMMARY=str(self.workspace),
+            )
+            self.assertIn("warning", self.stderr.lower())
+
+    def test_invalid_summary_input_fails_without_writing(self):
+        summary = self.workspace / "summary.md"
+        self.run_action(2, NB_SUMMARY="maybe", GITHUB_STEP_SUMMARY=str(summary))
+        self.assertFalse(summary.exists())
 
     def test_rejects_invalid_inputs(self):
         outside = self.workspace.parent / "outside.txt"
