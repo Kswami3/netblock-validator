@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import shlex
 import unittest
 from collections import defaultdict
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 INDEX_HTML = Path(__file__).resolve().parent.parent / "site" / "index.html"
 EXPECTED_SITE_URL = "https://kswami3.github.io/netblock-validator/"
@@ -96,10 +98,12 @@ class _MarkupParser(HTMLParser):
         self.menu_attrs: dict[str, str | None] = {}
         self.nav_attrs: dict[str, str | None] = {}
         self.nav_follows_menu = False
+        self.contribute_links: list[str] = []
         self._open_labels: list[LabelInfo] = []
         self._active_script: ScriptInfo | None = None
         self._in_menu_button = False
         self._last_tag_was_menu_close = False
+        self._in_contribute = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         line, _ = self.getpos()
@@ -116,6 +120,10 @@ class _MarkupParser(HTMLParser):
         element_id = attr_map.get("id")
         if tag == "button":
             self._in_menu_button = element_id == "menu"
+        if tag == "section":
+            self._in_contribute = element_id == "contribute"
+        elif tag == "a" and self._in_contribute:
+            self.contribute_links.append(attr_map.get("href") or "")
         if element_id == "menu":
             self.menu_attrs = attr_map
         elif element_id == "navlinks":
@@ -208,6 +216,8 @@ class _MarkupParser(HTMLParser):
             self._open_labels.pop()
         if tag == "script":
             self._active_script = None
+        if tag == "section":
+            self._in_contribute = False
         self._last_tag_was_menu_close = tag == "button" and self._in_menu_button
         if self._last_tag_was_menu_close:
             self._in_menu_button = False
@@ -484,6 +494,20 @@ class SiteMarkupTests(unittest.TestCase):
             f"Expected canonical and og:url to be {EXPECTED_SITE_URL!r}, "
             f"got {canonical.value!r}.",
         )
+
+    def test_contribute_starter_issues_link(self) -> None:
+        target = ("https", "github.com", "/Kswami3/netblock-validator/issues")
+        for href in self.doc.contribute_links:
+            parts = urlsplit(href)
+            q = parse_qs(parts.query, keep_blank_values=True).get("q", [])
+            if (parts.scheme, parts.netloc, parts.path) == target and len(q) == 1:
+                try:
+                    tokens = shlex.split(q[0])
+                except ValueError:
+                    continue
+                if set(tokens) == {"is:issue", "is:open", "label:good first issue"}:
+                    return
+        self.fail(f"No #contribute starter issues link: {self.doc.contribute_links!r}")
 
 
 if __name__ == "__main__":
