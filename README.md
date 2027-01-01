@@ -86,6 +86,8 @@ See [how to review duplicate changes](https://github.com/Kswami3/netblock-valida
 
 See [how to review exception changes](https://github.com/Kswami3/netblock-validator/blob/main/examples/exceptions-walkthrough.md) when a strict removal limit still passes.
 
+See [how to review a correction when the baseline fails validation](https://github.com/Kswami3/netblock-validator/blob/main/examples/baseline-correction-walkthrough.md) without relaxing the removal limit.
+
 ## Use it in a release check
 
 Run directly as above or install the local project in a virtual environment with `python -m pip install .` to get the `netblock-validator` command. Building from source can require downloading the build backend. A built wheel can be installed offline with `python -m pip install --no-index --no-deps netblock_validator-0.2.1-py3-none-any.whl`.
