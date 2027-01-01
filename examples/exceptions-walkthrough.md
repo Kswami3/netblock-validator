@@ -6,9 +6,9 @@ needed.
 
 | File | Rules |
 | --- | --- |
-| `examples/exceptions-before.txt` | `keep.test`, `@@||ok.test^` |
+| `examples/exceptions-before.txt` | `keep.test`, `@@\|\|ok.test^` |
 | `examples/exceptions-after.txt` | `keep.test` |
-| `examples/exceptions-replaced.txt` | `new.test`, `@@||ok.test^` |
+| `examples/exceptions-replaced.txt` | `new.test`, `@@\|\|ok.test^` |
 
 ## Remove the exception
 
