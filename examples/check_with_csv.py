@@ -1,19 +1,12 @@
-"""Run the validator in CI and export a CSV row without hiding the verdict.
+"""Keep the CSV report and the validator's exit status in CI.
 
-This offline example keeps both artefacts: the CSV row from
-``examples/report_to_csv.py`` and the validator's own exit code (0 passed,
-1 validation failed, 2 input or usage error). The exporter still exits 0
-whenever it manages to write a row, so a CI step that runs only the exporter
-would silently pass on a failed blocklist.
+Run from the repository root with Python 3.11 or newer:
 
-Usage (from the repository root, Python 3.11+ standard library only)::
+    python examples/check_with_csv.py LIST [--baseline FILE] --csv PATH
 
-    python examples/check_with_csv.py LIST --baseline BASELINE --csv OUT.csv
-
-Arguments are passed as lists without a shell. The raw JSON report stays in
-memory and is never written to stdout or stderr. The CSV file is only written
-after both the validator and the exporter succeed at their own jobs; on a
-missing input or any exporter failure the run fails and no CSV row is written.
+Use a new output file for each run. The exporter succeeds even on a failed
+validation. Return the validator's 0 or 1 only after writing the row, and
+return 2 for input, execution or output errors. Keep raw JSON in memory.
 """
 
 import argparse
@@ -42,7 +35,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("list", metavar="LIST", help="blocklist to validate")
     parser.add_argument("--baseline", metavar="FILE", help="previous revision to compare with")
-    parser.add_argument("--csv", metavar="FILE", required=True, help="destination for the CSV row")
+    parser.add_argument(
+        "--csv",
+        metavar="FILE",
+        required=True,
+        help="new file path for the CSV row (must not already exist)",
+    )
     options = parser.parse_args(argv)
 
     validator_args = [
@@ -52,28 +50,39 @@ def main(argv: list[str] | None = None) -> int:
     if options.baseline is not None:
         validator_args += ["--baseline", options.baseline]
 
-    checked = run(validator_args)
-    if checked.returncode == 2:
-        # Input or usage error: never export a row, and do not log the raw JSON.
-        sys.stderr.write(checked.stderr.decode("utf-8", errors="replace"))
+    try:
+        checked = run(validator_args)
+        if checked.returncode == 2:
+            # The CLI puts its input diagnostic on stderr and JSON on stdout.
+            print(checked.stderr.decode("utf-8", errors="replace").rstrip(), file=sys.stderr)
+            return 2
+        if checked.returncode not in (0, 1):
+            print("The validator failed unexpectedly.", file=sys.stderr)
+            return 2
+
+        exported = run([sys.executable, "-B", str(EXPORTER)], data=checked.stdout)
+    except subprocess.TimeoutExpired:
+        print("The validator or CSV exporter timed out.", file=sys.stderr)
         return 2
-    if checked.returncode not in (0, 1):
-        sys.stderr.write("The validator failed unexpectedly.\n")
+    except OSError:
+        print("Could not run the validator or CSV exporter.", file=sys.stderr)
         return 2
 
-    exported = run([sys.executable, "-B", str(EXPORTER)], data=checked.stdout)
-    if exported.returncode != 0:
-        sys.stderr.write(exported.stderr.decode("utf-8", errors="replace"))
-        return 2
-    if not exported.stdout:
-        sys.stderr.write("The exporter produced no CSV.\n")
+    if exported.returncode != 0 or not exported.stdout.strip():
+        print("The exporter failed to produce a CSV report.", file=sys.stderr)
         return 2
 
-    destination = Path(options.csv)
-    if destination.exists() and not destination.is_file():
-        sys.stderr.write("Cannot write the CSV destination.\n")
+    # Exclusive creation also protects inputs reached through another name.
+    try:
+        with open(options.csv, "xb") as output:
+            output.write(exported.stdout)
+    except FileExistsError:
+        print("CSV destination already exists. Use a new path for each run.", file=sys.stderr)
         return 2
-    destination.write_bytes(exported.stdout)
+    except (OSError, ValueError):
+        print("Cannot write the CSV. Check the destination and permissions.", file=sys.stderr)
+        return 2
+
     return checked.returncode
 
 
