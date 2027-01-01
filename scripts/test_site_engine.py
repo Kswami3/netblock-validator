@@ -197,5 +197,9 @@ class BrowserTests(unittest.TestCase):
         ])
 
 
+    def test_conditional_filter_directives(self):
+        text = "!#if demo\n||ads.test^\n!#else\n||stats.test^\n!#endif\n"
+        self.check_parity([(text, {}), (text, {"strict": True})])
+
 if __name__ == "__main__":
     unittest.main()

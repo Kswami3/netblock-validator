@@ -431,5 +431,24 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(codes(report), ["invalid-hosts"])
 
 
+    def test_conditional_filter_directives_warn_without_evaluating_branches(self):
+        """Both alternative branches are checked as rules; directives only warn."""
+        text = "!#if demo\n||ads.test^\n!#else\n||stats.test^\n!#endif\n"
+        ordinary = validate(text)
+        self.assertTrue(ordinary.passed)
+        self.assertEqual(ordinary.candidate.blocks, 2)
+        self.assertEqual(ordinary.candidate.exceptions, 0)
+        self.assertEqual(
+            [(f.code, f.line) for f in ordinary.findings],
+            [("unsupported-rule", 1), ("unsupported-rule", 3), ("unsupported-rule", 5)],
+        )
+        strict = validate(text, strict=True)
+        self.assertFalse(strict.passed)
+        self.assertEqual(strict.candidate.blocks, 2)
+        self.assertEqual(
+            [(f.code, f.line) for f in strict.findings],
+            [("unsupported-rule", 1), ("unsupported-rule", 3), ("unsupported-rule", 5)],
+        )
+
 if __name__ == "__main__":
     unittest.main()
