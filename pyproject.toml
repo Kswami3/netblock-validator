@@ -37,6 +37,8 @@ source-include = [
     "examples/duplicates-walkthrough.md",
     "examples/hosts-pull-request.yml",
     "examples/report_to_csv.py",
+    "examples/check_with_csv.py",
+    "examples/check-with-csv.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
     "CHANGELOG.md",
