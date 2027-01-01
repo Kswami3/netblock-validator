@@ -32,6 +32,10 @@ def main() -> None:
         print("Expected a relative file path inside the workspace for each list.", file=sys.stderr)
         raise SystemExit(2) from None
 
+    for line in os.environ.get("NB_PROTECT", "").splitlines():
+        host = line.strip()
+        if host:
+            args.append("--protect=" + host)
     strict = os.environ.get("NB_STRICT", "false").lower()
     if strict not in {"true", "false"}:
         print("The strict input must be true or false.", file=sys.stderr)
