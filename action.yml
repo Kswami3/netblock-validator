@@ -28,6 +28,10 @@ inputs:
     description: Treat warnings as failures.
     required: false
     default: "false"
+  summary:
+    description: Append validation counts and verdict to the GitHub Actions job summary.
+    required: false
+    default: "false"
   format:
     description: Report format (text or json).
     required: false
@@ -44,5 +48,6 @@ runs:
         NB_MAX_REMOVED: ${{ inputs.max-removed }}
         NB_PROTECT: ${{ inputs.protect }}
         NB_STRICT: ${{ inputs.strict }}
+        NB_SUMMARY: ${{ inputs.summary }}
         NB_FORMAT: ${{ inputs.format }}
       run: python -I -S -B "$GITHUB_ACTION_PATH/.github/scripts/validate.py"

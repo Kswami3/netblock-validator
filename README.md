@@ -228,6 +228,16 @@ with:
 
 This is equivalent to repeating `--protect` on the CLI. It checks the candidate and any baseline for blocks on those hosts, their parents and their descendants. Blank lines are ignored. Invalid hosts are configuration errors (exit 2), while a protected block fails validation (exit 1). Protection does not redact hostnames from diagnostics.
 
+To append a counts-only Markdown table to the Actions run page, pin a revision
+that includes the `summary` input and set `summary: "true"` under `with`
+(default `false`). The summary shows the validation verdict, errors, warnings,
+candidate and available baseline block totals, and available comparison counts.
+A missing baseline or skipped comparison is marked unavailable. Input or usage
+errors do not produce a summary. If the runner's summary file is missing or
+cannot be written, a warning is printed without changing the validation exit
+code. The existing log can still include domain names and finding text; this
+option does not redact those diagnostics.
+
 See the [GitHub Marketplace action](https://github.com/marketplace/actions/netblock-validator) and [NetBlock's built-in list check](https://github.com/Kswami3/netblock/blob/09efa21ce0391eab3f806eab8c614550f0cf53c8/.github/workflows/checks.yml) for a working integration.
 
 ## Development

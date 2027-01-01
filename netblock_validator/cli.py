@@ -4,7 +4,7 @@ import argparse
 import json
 import stat
 import sys
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from io import TextIOWrapper
 from pathlib import Path
 from typing import BinaryIO
@@ -138,7 +138,9 @@ def _text(report: Report) -> str:
     return "\n".join(rows)
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(
+    argv: Sequence[str] | None = None, *, on_report: Callable[[Report], None] | None = None
+) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
     if args.candidate == args.baseline == "-":
@@ -160,4 +162,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"netblock-validator: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(report.as_dict(), indent=2) if args.format == "json" else _text(report))
+    if on_report is not None:
+        on_report(report)
     return 0 if report.passed else 1
