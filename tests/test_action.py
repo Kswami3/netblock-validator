@@ -33,6 +33,8 @@ class ActionTests(unittest.TestCase):
             "NB_STRICT": "false",
             **inputs,
         }
+        if "NB_PROTECT" not in inputs:
+            env.pop("NB_PROTECT", None)
         result = subprocess.run(
             [sys.executable, "-I", "-S", "-B", str(RUNNER)],
             cwd=self.workspace,
@@ -68,6 +70,43 @@ class ActionTests(unittest.TestCase):
         self.run_action(1, NB_BASELINE="old.txt", NB_MAX_REMOVED="0")
         self.run_action(2, NB_MAX_REMOVED="0")
         self.run_action(2, NB_BASELINE="old.txt", NB_MAX_REMOVED="101")
+
+    def test_multiline_protection_matches_cli(self):
+        protect = "  login.example.test \r\n\t\r\n assets.example.test  \n"
+        for host, expected in (
+            ("login.example.test", 1),
+            ("example.test", 1),
+            ("sub.login.example.test", 1),
+            ("assets.example.test", 1),
+            ("otherlogin.example.test", 0),
+        ):
+            with self.subTest(host=host):
+                path = self.workspace / "list.txt"
+                path.write_text(host + "\n", encoding="ascii")
+                cli = subprocess.run(
+                    [
+                        sys.executable, "-m", "netblock_validator",
+                        "--protect=login.example.test", "--protect=assets.example.test",
+                        str(path),
+                    ],
+                    cwd=ROOT, text=True, capture_output=True, timeout=30,
+                )
+                self.assertEqual(cli.returncode, expected, cli.stdout + cli.stderr)
+                log = self.run_action(expected, NB_PROTECT=protect)
+                self.assertEqual(log.splitlines()[1:-1], cli.stdout.splitlines())
+
+    def test_protection_applies_to_baseline(self):
+        (self.workspace / "old.txt").write_text("login.example.test\n", encoding="ascii")
+        self.run_action(0, NB_BASELINE="old.txt")
+        log = self.run_action(1, NB_BASELINE="old.txt", NB_PROTECT="login.example.test")
+        self.assertIn("baseline:1", log)
+        self.assertIn("login.example.test", log)
+
+    def test_protect_empty_and_invalid_values(self):
+        for value in ("", "  \r\n\t"):
+            self.run_action(0, NB_PROTECT=value)
+        for value in ("not a host", "--strict"):
+            self.run_action(2, NB_PROTECT="login.example.test\n" + value)
 
     def test_applies_strict_mode(self):
         (self.workspace / "list.txt").write_text(
