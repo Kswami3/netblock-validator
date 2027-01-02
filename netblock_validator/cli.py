@@ -4,6 +4,7 @@ import argparse
 import json
 import stat
 import sys
+import tomllib
 from collections.abc import Callable, Iterator, Sequence
 from io import TextIOWrapper
 from pathlib import Path
@@ -22,6 +23,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("candidate", metavar="LIST", help="UTF-8 file, or - for standard input")
     parser.add_argument("--baseline", metavar="FILE", help="previous list, or - for standard input")
+    parser.add_argument("--config", metavar="FILE", help="explicit TOML file with comparison limits")
     parser.add_argument(
         "--max-drop",
         type=int,
@@ -88,6 +90,28 @@ def _read(path: str, source: str) -> Iterator[str]:
         ) from None
 
 
+def _config_limits(path: str) -> dict[str, int]:
+    if path == "-" or "://" in path or path.replace("\\", "/").startswith("//"):
+        raise ValueError("Use a local config file, not standard input, a URL or network path.")
+    try:
+        file = Path(path)
+        if not stat.S_ISREG(file.stat().st_mode):
+            raise ValueError("Expected a regular config file.")
+        with file.open("rb") as stream:
+            config = tomllib.load(stream)
+    except OSError:
+        raise ValueError("Cannot read the config file. Check its path and permissions.") from None
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError):
+        raise ValueError("Invalid TOML in the config file.") from None
+
+    if config.keys() - {"max_drop", "max_removed"}:
+        raise ValueError("Unknown config key. Only max_drop and max_removed are supported.")
+    for key, value in config.items():
+        if type(value) is not int or not 0 <= value <= 100:
+            raise ValueError(f"Config {key} must be an integer from 0 through 100.")
+    return config
+
+
 def _summary(title: str, summary: Summary) -> str:
     def count(value: int, word: str) -> str:
         return f"{value:,} {word}" + ("" if value == 1 else "s")
@@ -145,6 +169,15 @@ def main(
     args = parser.parse_args(argv)
     if args.candidate == args.baseline == "-":
         parser.error("Standard input can supply only one of the two lists.")
+    if args.config is not None:
+        try:
+            config = _config_limits(args.config)
+        except ValueError as exc:
+            parser.error(str(exc))
+        if args.max_drop is None:
+            args.max_drop = config.get("max_drop")
+        if args.max_removed is None:
+            args.max_removed = config.get("max_removed")
     if args.baseline is None and (args.max_drop is not None or args.max_removed is not None):
         parser.error("Comparison limits require --baseline.")
     baseline = _read(args.baseline, "baseline") if args.baseline is not None else None

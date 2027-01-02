@@ -103,6 +103,7 @@ Keep a reviewed baseline outside the change under test. If a pull request can re
 | --- | --- |
 | `LIST` | Candidate path. Use `-` for standard input. |
 | `--baseline FILE` | Previous revision. One input can come from standard input. |
+| `--config FILE` | Explicit local TOML file containing comparison limits. |
 | `--max-drop N` | Allow at most N% decrease in the number of distinct accepted blocks. Default 50 with a baseline. |
 | `--max-removed N` | Allow at most N% of the original block names to disappear. Disabled by default. |
 | `--protect HOST` | Reject blocks of this host, its parents and its subdomains. Repeat for more hosts. Applies to both inputs. Use a specific host below a public suffix, including for wildcard suffixes. |
@@ -118,6 +119,23 @@ Both percentage limits require a baseline and take whole numbers from 0 to 100. 
 | `0` | Pass. Check warnings unless using strict mode. |
 | `1` | Validation failed. The report is on standard output. |
 | `2` | Input or usage error. Read standard error. No report is produced. |
+
+### Reuse reviewed comparison limits
+
+Save the limits in a local TOML file such as `policy.toml`:
+
+```toml
+max_drop = 10
+max_removed = 5
+```
+
+```sh
+netblock-validator examples/clean.txt --baseline examples/baseline.txt --config policy.toml
+```
+
+Only the two optional top-level keys above are supported. Each configured value must be an integer from 0 to 100; a configured limit requires a baseline even if it equals the default. Explicit CLI values (including zero) override the file, and omitted limits keep their CLI defaults. Invalid or unreadable TOML is an input error (exit 2), even if the invalid value would otherwise be overridden. No file is discovered automatically: the CLI reads only the explicit local path, without includes, environment expansion or remote URLs.
+
+In CI, obtain both the baseline and the policy file from a trusted base revision or another reviewed location outside the PR's control. Use a trusted workflow with the CLI and pass that file explicitly; do not load limits from the candidate checkout, where a PR could relax them. The composite Action's inputs are unchanged.
 
 ### Save the counts as CSV
 
