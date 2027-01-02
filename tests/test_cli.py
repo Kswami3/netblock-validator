@@ -124,6 +124,91 @@ class CommandTests(unittest.TestCase):
         self.assertIn("unsupported-rule", self.invoke("-", data=warning))
         self.invoke("-", "--strict", data=warning, expected=1)
 
+    def test_config_limits_and_cli_precedence(self):
+        with TemporaryDirectory() as folder:
+            base = Path(folder) / "before.txt"
+            config = Path(folder) / "trusted policy.toml"
+            base.write_bytes(b"a.test\nb.test\n")
+            original = b"max_drop = 0\nmax_removed = 10\n"
+            config.write_bytes(original)
+            args = ("-", "--baseline", str(base), "--config", str(config), "--format=json")
+            data = b"a.test\nc.test\n"
+
+            report = json.loads(self.invoke(*args, data=data, expected=1))
+            self.assertEqual(report["comparison"]["drop_percent"], 0)
+            self.assertEqual(report["comparison"]["removed_percent"], 50)
+            self.assertEqual((report["max_drop"], report["max_removed"]), (0, 10))
+            self.assertEqual([f["code"] for f in report["findings"]], ["removed-limit"])
+
+            report = json.loads(self.invoke(*args, "--max-removed=50", data=data))
+            self.assertEqual((report["max_drop"], report["max_removed"]), (0, 50))
+            report = json.loads(
+                self.invoke(*args, "--max-drop=100", "--max-removed=0", data=data, expected=1)
+            )
+            self.assertEqual((report["max_drop"], report["max_removed"]), (100, 0))
+            self.assertEqual(config.read_bytes(), original)
+
+    def test_config_missing_keys_keep_defaults(self):
+        with TemporaryDirectory() as folder:
+            config = Path(folder) / "policy.toml"
+            config.write_text("# no explicit limits\n", encoding="utf-8")
+            args = ("-", "--format=json")
+            data = b"a.test\n"
+            self.assertEqual(
+                self.invoke(*args, "--config", str(config), data=data),
+                self.invoke(*args, data=data),
+            )
+            config.write_text("max_removed = 0\n", encoding="utf-8")
+            self.assertIn(
+                "Comparison limits require --baseline",
+                self.invoke(*args, "--config", str(config), data=data, expected=2),
+            )
+            config.write_text("max_drop = 50\n", encoding="utf-8")
+            self.assertIn(
+                "Comparison limits require --baseline",
+                self.invoke(*args, "--config", str(config), data=data, expected=2),
+            )
+
+    def test_config_invalid_values_even_when_cli_overrides(self):
+        with TemporaryDirectory() as folder:
+            config = Path(folder) / "policy.toml"
+            args = (
+                "-", "--baseline", "examples/baseline.txt", "--config", str(config),
+                "--max-drop=100", "--max-removed=100",
+            )
+            for raw, diagnostic in (
+                (b"max_drop = true", "max_drop"),
+                (b"max_removed = 2.5", "max_removed"),
+                (b"max_drop = 50.0", "max_drop"),
+                (b"max_removed = -1", "max_removed"),
+                (b"max_drop = 101", "max_drop"),
+                (b'max_removed = "10"', "max_removed"),
+                (b"max_drop = [10]", "max_drop"),
+                (b"unknown = 10", "Unknown"),
+                (b"[policy]\nmax_removed = 10", "Unknown"),
+                (b"[max_drop]\nvalue = 10", "max_drop"),
+                (b"max_drop = ", "TOML"),
+                (b"max_drop = 1\nmax_drop = 2", "TOML"),
+                (b"\xff", "TOML"),
+            ):
+                with self.subTest(raw=raw):
+                    config.write_bytes(raw)
+                    err = self.invoke(*args, data=b"a.test", expected=2)
+                    self.assertIn(diagnostic, err)
+
+    def test_config_requires_readable_explicit_local_file(self):
+        with TemporaryDirectory() as folder:
+            for path in (
+                folder,
+                str(Path(folder) / "absent.toml"),
+                "-",
+                "https://example.test/policy.toml",
+                r"\\example.test\share\policy.toml",
+            ):
+                with self.subTest(path=path):
+                    err = self.invoke("-", "--config", path, data=b"a.test", expected=2)
+                    self.assertIn("config file", err)
+
     def test_bad_option_combinations(self):
         for args in (
             ("-", "--baseline", "-"),
